@@ -13,7 +13,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Seed Categories
         $categories = [
             ['name' => 'Water Supply & Drainage', 'department' => 'Municipal Water Board', 'description' => 'Pipe leaks, low pressure, sewage blockage, or drainage overflow.', 'sla_days' => 3],
             ['name' => 'Roads & Infrastructure', 'department' => 'Public Works Department', 'description' => 'Potholes, damaged footpaths, broken dividers, or road repairs.', 'sla_days' => 7],
@@ -30,19 +29,29 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 2. Seed Admin Account (Dummy credentials for academic demo)
-        $admin = User::where('email', 'admin@civiccare.local')->first();
+        $adminEmail = strtolower(trim((string) env('ADMIN_EMAIL', 'admin@civiccare.local')));
+        $adminPassword = (string) env('ADMIN_PASSWORD', 'admin123');
+        $admin = User::where('role', 'admin')->where(function ($q) {
+            $q->where('department', 'All')->orWhereNull('department');
+        })->first();
+
         if (!$admin) {
             $admin = User::create([
-                'name' => 'System Administrator',
-                'email' => 'admin@civiccare.local',
+                'name' => 'Municipal Commissioner (Super Admin)',
+                'email' => $adminEmail,
                 'phone' => '9876543210',
-                'password' => Hash::make('admin123'),
+                'password' => Hash::make($adminPassword),
                 'role' => 'admin',
+                'department' => 'All',
+            ]);
+        } else {
+            $admin->update([
+                'email' => $adminEmail,
+                'password' => Hash::make($adminPassword),
+                'department' => 'All',
             ]);
         }
 
-        // 3. Seed Demo Citizen User
         $citizen = User::where('email', 'citizen@civiccare.local')->first();
         if (!$citizen) {
             $citizen = User::create([
@@ -54,7 +63,6 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // 4. Seed Sample Complaints & StatusHistory
         if (Complaint::count() === 0) {
             $c1 = Complaint::create([
                 'tracking_id' => 'CMP-2026-DEMO1',
@@ -85,7 +93,7 @@ class DatabaseSeeder extends Seeder
                 'old_status' => 'Submitted',
                 'new_status' => 'In Progress',
                 'remarks' => 'Assigned to electrical maintenance crew; replacement scheduled.',
-                'updated_by' => $admin->name . ' (Admin)',
+                'updated_by' => $admin->name . ' (Super Admin)',
             ]);
         }
     }

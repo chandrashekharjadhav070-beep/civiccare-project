@@ -15,7 +15,7 @@
         @csrf
         <div class="form-group">
             <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="citizen@civiccare.local">
+            <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="Enter your email">
             <small class="field-error" id="loginEmailError"></small>
         </div>
 
@@ -33,10 +33,6 @@
         <button type="submit" class="btn btn-primary btn-block">Login</button>
     </form>
 
-    <div class="demo-box mt-md">
-        <strong>Seeded Demo Accounts:</strong><br>
-        Citizen: <code>citizen@civiccare.local</code> / <code>user123</code><br>
-        Admin: <code>admin@civiccare.local</code> / <code>admin123</code>
-    </div>
+    <p class="mt-sm text-center muted">New user? <a href="{{ route('register') }}">Create an account</a></p>
 </section>
 @endsection

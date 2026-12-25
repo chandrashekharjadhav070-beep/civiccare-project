@@ -23,6 +23,9 @@
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}">Admin Dashboard</a>
                         <a href="{{ route('admin.categories') }}">Categories</a>
+                        @if(auth()->user()->isSuperAdmin())
+                            <a href="{{ route('admin.officers') }}">Officers</a>
+                        @endif
                     @else
                         <a href="{{ route('dashboard') }}">My Dashboard</a>
                         <a href="{{ route('complaints.create') }}">New Complaint</a>

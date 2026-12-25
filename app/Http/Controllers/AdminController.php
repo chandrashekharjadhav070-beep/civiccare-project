@@ -8,13 +8,16 @@ use App\Models\StatusHistory;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
     public function dashboard(Request $request)
     {
+        $admin = Auth::user();
+        $isSuper = $admin->isSuperAdmin();
         $statusFilter = $request->query('status', 'All');
-        $categoryFilter = $request->query('category', 'All');
+        $categoryFilter = $isSuper ? $request->query('category', 'All') : $admin->department;
 
         $query = Complaint::orderBy('created_at', 'desc');
         if ($statusFilter !== 'All') {
@@ -25,7 +28,10 @@ class AdminController extends Controller
         }
 
         $complaints = $query->get();
-        $all = Complaint::all();
+        $all = $isSuper
+            ? Complaint::all()
+            : Complaint::where('category_name', $admin->department)->get();
+
         $categories = Category::orderBy('name')->get();
 
         $stats = [
@@ -41,9 +47,14 @@ class AdminController extends Controller
 
     public function updateStatus(Request $request, string $id)
     {
+        $admin = Auth::user();
         $complaint = Complaint::find($id);
         if (!$complaint) {
             return back()->with('error', 'Complaint not found.');
+        }
+
+        if (!$admin->isSuperAdmin() && $complaint->category_name !== $admin->department) {
+            return back()->with('error', 'You can only update complaints assigned to your department.');
         }
 
         $validated = $request->validate([
@@ -60,19 +71,20 @@ class AdminController extends Controller
             'admin_remarks' => $validated['admin_remarks'],
         ]);
 
+        $roleLabel = $admin->isSuperAdmin() ? 'Super Admin' : $admin->department . ' Officer';
+
         StatusHistory::create([
             'complaint_id' => (string) $complaint->_id,
             'tracking_id' => $complaint->tracking_id,
             'old_status' => $oldStatus,
             'new_status' => $validated['status'],
             'remarks' => $validated['admin_remarks'],
-            'updated_by' => Auth::user()->name . ' (Admin)',
+            'updated_by' => $admin->name . " ({$roleLabel})",
         ]);
 
         return back()->with('success', "Complaint {$complaint->tracking_id} updated to {$validated['status']}.");
     }
 
-    // Category CRUD
     public function categories()
     {
         $categories = Category::orderBy('name')->get();
@@ -101,5 +113,67 @@ class AdminController extends Controller
             return back()->with('success', 'Category deleted.');
         }
         return back()->with('error', 'Category not found.');
+    }
+
+    public function officers()
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            return redirect()->route('admin.dashboard')->with('error', 'Only the Super Admin can manage municipal officers.');
+        }
+
+        $officers = User::where('role', 'admin')->orderBy('created_at', 'desc')->get();
+        $categories = Category::orderBy('name')->get();
+
+        return view('admin.officers', compact('officers', 'categories'));
+    }
+
+    public function storeOfficer(Request $request)
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            abort(403, 'Unauthorized.');
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|min:2|max:80',
+            'email' => 'required|email|max:120',
+            'phone' => 'required|string|min:10|max:15',
+            'department' => 'required|string|max:100',
+            'password' => 'required|string|min:6',
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        if (User::where('email', $email)->exists()) {
+            return back()->withInput()->withErrors(['email' => 'This email is already registered.']);
+        }
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $email,
+            'phone' => $validated['phone'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'admin',
+            'department' => $validated['department'],
+        ]);
+
+        return back()->with('success', "Municipal Admin {$validated['name']} ({$validated['department']}) created.");
+    }
+
+    public function destroyOfficer(string $id)
+    {
+        if (!Auth::user()->isSuperAdmin()) {
+            abort(403, 'Unauthorized.');
+        }
+
+        if ((string) Auth::user()->_id === $id) {
+            return back()->with('error', 'You cannot delete your own active Super Admin account.');
+        }
+
+        $officer = User::where('role', 'admin')->find($id);
+        if ($officer) {
+            $officer->delete();
+            return back()->with('success', 'Municipal Admin account removed.');
+        }
+
+        return back()->with('error', 'Admin account not found.');
     }
 }

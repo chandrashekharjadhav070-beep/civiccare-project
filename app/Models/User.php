@@ -14,7 +14,8 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
-        'role', // 'user' or 'admin'
+        'role',
+        'department',
     ];
 
     protected $hidden = [
@@ -25,6 +26,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return ($this->role ?? 'user') === 'admin';
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->isAdmin() && (($this->department ?? 'All') === 'All');
     }
 
     public function complaints()
