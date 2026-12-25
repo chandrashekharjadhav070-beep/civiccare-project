@@ -72,6 +72,7 @@ class AdminController extends Controller
         ]);
 
         $roleLabel = $admin->isSuperAdmin() ? 'Super Admin' : $admin->department . ' Officer';
+        $loc = $admin->city ? ", {$admin->city}" : '';
 
         StatusHistory::create([
             'complaint_id' => (string) $complaint->_id,
@@ -79,7 +80,7 @@ class AdminController extends Controller
             'old_status' => $oldStatus,
             'new_status' => $validated['status'],
             'remarks' => $validated['admin_remarks'],
-            'updated_by' => $admin->name . " ({$roleLabel})",
+            'updated_by' => $admin->name . " ({$roleLabel}{$loc})",
         ]);
 
         return back()->with('success', "Complaint {$complaint->tracking_id} updated to {$validated['status']}.");
@@ -137,6 +138,10 @@ class AdminController extends Controller
             'name' => 'required|string|min:2|max:80',
             'email' => 'required|email|max:120',
             'phone' => 'required|string|min:10|max:15',
+            'place' => 'required|string|min:2|max:100',
+            'city' => 'required|string|min:2|max:80',
+            'district' => 'required|string|min:2|max:80',
+            'state' => 'required|string|min:2|max:80',
             'department' => 'required|string|max:100',
             'password' => 'required|string|min:6',
         ]);
@@ -150,12 +155,16 @@ class AdminController extends Controller
             'name' => $validated['name'],
             'email' => $email,
             'phone' => $validated['phone'],
+            'place' => $validated['place'],
+            'city' => $validated['city'],
+            'district' => $validated['district'],
+            'state' => $validated['state'],
             'password' => Hash::make($validated['password']),
             'role' => 'admin',
             'department' => $validated['department'],
         ]);
 
-        return back()->with('success', "Municipal Admin {$validated['name']} ({$validated['department']}) created.");
+        return back()->with('success', "Municipal Admin {$validated['name']} ({$validated['department']} — {$validated['city']}) created.");
     }
 
     public function destroyOfficer(string $id)

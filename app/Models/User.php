@@ -13,6 +13,10 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'place',
+        'city',
+        'district',
+        'state',
         'password',
         'role',
         'department',
@@ -31,6 +35,12 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->isAdmin() && (($this->department ?? 'All') === 'All');
+    }
+
+    public function formattedLocation(): string
+    {
+        $parts = array_filter([$this->place, $this->city, $this->district, $this->state]);
+        return implode(', ', $parts);
     }
 
     public function complaints()

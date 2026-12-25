@@ -55,8 +55,8 @@
         </div>
 
         <div class="form-group">
-            <label for="location">Location / Ward / Landmark</label>
-            <input type="text" id="location" name="location" value="{{ old('location') }}" required minlength="3" placeholder="e.g., Ward 7, Near Shivaji Chowk">
+            <label for="location">Location (Place, City, District, State)</label>
+            <input type="text" id="location" name="location" value="{{ old('location', auth()->user()->formattedLocation()) }}" required minlength="3" placeholder="e.g., Ward 7, Ashta, Sangli, Maharashtra">
             <small class="field-error" id="locationError"></small>
         </div>
 

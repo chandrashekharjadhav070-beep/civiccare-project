@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1>Municipal Corporation Admins &amp; Officers</h1>
-        <p class="muted">Add department-specific admins so each department handles its own complaints.</p>
+        <p class="muted">Manage department officers by jurisdiction (Place, City, District, State).</p>
     </div>
     <a href="{{ route('admin.dashboard') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
 </div>
@@ -21,14 +21,40 @@
                 <input type="text" id="name" name="name" value="{{ old('name') }}" required placeholder="e.g., Rajesh Deshmukh">
             </div>
 
-            <div class="form-group">
-                <label for="email">Official Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="water.officer@municipal.gov">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="email">Official Email</label>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="officer@municipal.gov">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Contact Phone</label>
+                    <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" required placeholder="10-digit number">
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="phone">Contact Phone</label>
-                <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" required placeholder="10-digit number">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="place">Place / Zone / Ward</label>
+                    <input type="text" id="place" name="place" value="{{ old('place') }}" required placeholder="e.g., Ward 4">
+                </div>
+
+                <div class="form-group">
+                    <label for="city">City / Town</label>
+                    <input type="text" id="city" name="city" value="{{ old('city') }}" required placeholder="e.g., Ashta">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="district">District</label>
+                    <input type="text" id="district" name="district" value="{{ old('district') }}" required placeholder="e.g., Sangli">
+                </div>
+
+                <div class="form-group">
+                    <label for="state">State</label>
+                    <input type="text" id="state" name="state" value="{{ old('state', 'Maharashtra') }}" required placeholder="e.g., Maharashtra">
+                </div>
             </div>
 
             <div class="form-group">
@@ -59,7 +85,7 @@
                 <thead>
                     <tr>
                         <th>Officer</th>
-                        <th>Department</th>
+                        <th>Department &amp; Jurisdiction</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -73,7 +99,8 @@
                             <td>
                                 <span class="badge badge-status">
                                     {{ ($officer->department ?? 'All') === 'All' ? 'All Departments (Super Admin)' : $officer->department }}
-                                </span>
+                                </span><br>
+                                <small class="muted">{{ $officer->formattedLocation() ?: 'Headquarters' }}</small>
                             </td>
                             <td>
                                 @if((string) $officer->_id !== (string) auth()->user()->_id)
