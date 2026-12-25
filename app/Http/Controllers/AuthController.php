@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,20 +13,43 @@ class AuthController extends Controller
 {
     public function showRegister()
     {
-        return view('auth.register');
+        $categories = Category::orderBy('name')->get();
+        return view('auth.register', compact('categories'));
     }
 
     public function register(Request $request)
     {
-        $validated = $request->validate([
+        $registerAs = $request->input('register_as', 'citizen');
+
+        $rules = [
             'name' => 'required|string|min:2|max:80',
             'email' => 'required|email|max:120',
             'phone' => 'required|string|min:10|max:15',
             'password' => 'required|string|min:6|confirmed',
-        ]);
+            'register_as' => 'nullable|in:citizen,admin',
+        ];
+
+        if ($registerAs === 'admin') {
+            $rules['department'] = 'required|string|max:100';
+            $rules['invite_code'] = 'required|string';
+        }
+
+        $validated = $request->validate($rules);
 
         if (User::where('email', strtolower($validated['email']))->exists()) {
             return back()->withInput()->withErrors(['email' => 'This email is already registered.']);
+        }
+
+        $role = 'user';
+        $department = null;
+
+        if ($registerAs === 'admin') {
+            $expectedCode = (string) env('ADMIN_INVITE_CODE', 'MUNICIPAL2026');
+            if (!hash_equals($expectedCode, (string) $validated['invite_code'])) {
+                return back()->withInput()->withErrors(['invite_code' => 'Invalid Municipal Officer Invite Code. Only authorized personnel can register as Admin.']);
+            }
+            $role = 'admin';
+            $department = $validated['department'];
         }
 
         $user = User::create([
@@ -33,13 +57,19 @@ class AuthController extends Controller
             'email' => strtolower($validated['email']),
             'phone' => $validated['phone'],
             'password' => Hash::make($validated['password']),
-            'role' => 'user',
+            'role' => $role,
+            'department' => $department,
         ]);
 
         Auth::login($user);
         $request->session()->regenerate();
 
         Cookie::queue('grievance_user_name', $user->name, 60 * 24 * 7);
+
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard')
+                ->with('success', 'Municipal Admin account created! Welcome, ' . $user->name . '.');
+        }
 
         return redirect()->route('dashboard')
             ->with('success', 'Registration successful! Welcome, ' . $user->name . '.');
