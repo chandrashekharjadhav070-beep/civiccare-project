@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Complaint;
+use App\Models\StatusHistory;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
+
+class ComplaintController extends Controller
+{
+    public function dashboard(Request $request)
+    {
+        $user = Auth::user();
+        $statusFilter = $request->query('status');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Complaint::where('user_id', (string) $user->_id)->orderBy('created_at', 'desc');
+
+        if ($statusFilter && $statusFilter !== 'All') {
+            $query->where('status', $statusFilter);
+        }
+
+        $complaints = $query->get();
+
+        if ($search !== '') {
+            $complaints = $complaints->filter(function ($item) use ($search) {
+                return str_contains(strtolower($item->title), strtolower($search))
+                    || str_contains(strtolower($item->tracking_id), strtolower($search))
+                    || str_contains(strtolower($item->category_name), strtolower($search));
+            });
+        }
+
+        $allUserComplaints = Complaint::where('user_id', (string) $user->_id)->get();
+        $stats = [
+            'total' => $allUserComplaints->count(),
+            'pending' => $allUserComplaints->whereIn('status', ['Submitted', 'Under Review', 'In Progress'])->count(),
+            'resolved' => $allUserComplaints->where('status', 'Resolved')->count(),
+        ];
+
+        return view('complaints.dashboard', compact('complaints', 'stats', 'statusFilter', 'search'));
+    }
+
+    public function create()
+    {
+        $categories = Category::orderBy('name')->get();
+        return view('complaints.create', compact('categories'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|min:5|max:120',
+            'description' => 'required|string|min:15|max:2000',
+            'location' => 'required|string|min:3|max:150',
+            'category_name' => 'required|string|max:100',
+            'priority' => 'required|in:Low,Medium,High',
+            'ai_suggested_category' => 'nullable|string|max:100',
+        ]);
+
+        $trackingId = 'CMP-' . date('Y') . '-' . strtoupper(Str::random(5));
+
+        $complaint = Complaint::create([
+            'tracking_id' => $trackingId,
+            'user_id' => (string) Auth::user()->_id,
+            'user_name' => Auth::user()->name,
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'location' => $validated['location'],
+            'category_name' => $validated['category_name'],
+            'ai_suggested_category' => $validated['ai_suggested_category'] ?? null,
+            'priority' => $validated['priority'],
+            'status' => 'Submitted',
+            'admin_remarks' => 'Complaint registered and awaiting review.',
+        ]);
+
+        StatusHistory::create([
+            'complaint_id' => (string) $complaint->_id,
+            'tracking_id' => $trackingId,
+            'old_status' => 'None',
+            'new_status' => 'Submitted',
+            'remarks' => 'Complaint registered by user.',
+            'updated_by' => Auth::user()->name,
+        ]);
+
+        // Save last submitted tracking ID in a cookie for quick tracking
+        Cookie::queue('last_tracking_id', $trackingId, 60 * 24 * 14);
+
+        return redirect()->route('complaints.show', (string) $complaint->_id)
+            ->with('success', "Complaint registered! Your Tracking ID is {$trackingId}.");
+    }
+
+    public function show(string $id)
+    {
+        $complaint = Complaint::find($id);
+        if (!$complaint) {
+            abort(404, 'Complaint not found.');
+        }
+
+        if (!Auth::user()->isAdmin() && (string) $complaint->user_id !== (string) Auth::user()->_id) {
+            abort(403, 'You are not authorized to view this complaint.');
+        }
+
+        $history = StatusHistory::where('complaint_id', (string) $complaint->_id)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('complaints.show', compact('complaint', 'history'));
+    }
+
+    public function edit(string $id)
+    {
+        $complaint = Complaint::find($id);
+        if (!$complaint || (string) $complaint->user_id !== (string) Auth::user()->_id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if ($complaint->status !== 'Submitted') {
+            return redirect()->route('complaints.show', $id)
+                ->with('error', 'Only complaints in "Submitted" status can be edited.');
+        }
+
+        $categories = Category::orderBy('name')->get();
+        return view('complaints.edit', compact('complaint', 'categories'));
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $complaint = Complaint::find($id);
+        if (!$complaint || (string) $complaint->user_id !== (string) Auth::user()->_id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|min:5|max:120',
+            'description' => 'required|string|min:15|max:2000',
+            'location' => 'required|string|min:3|max:150',
+            'category_name' => 'required|string|max:100',
+            'priority' => 'required|in:Low,Medium,High',
+        ]);
+
+        $complaint->update($validated);
+
+        return redirect()->route('complaints.show', $id)
+            ->with('success', 'Complaint details updated successfully.');
+    }
+
+    public function destroy(string $id)
+    {
+        $complaint = Complaint::find($id);
+        if (!$complaint) {
+            return back()->with('error', 'Complaint not found.');
+        }
+
+        if (!Auth::user()->isAdmin() && (string) $complaint->user_id !== (string) Auth::user()->_id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        StatusHistory::where('complaint_id', (string) $complaint->_id)->delete();
+        $complaint->delete();
+
+        $redirectRoute = Auth::user()->isAdmin() ? 'admin.dashboard' : 'dashboard';
+        return redirect()->route($redirectRoute)->with('success', 'Complaint deleted successfully.');
+    }
+
+    public function track(Request $request)
+    {
+        $trackingId = strtoupper(trim((string) $request->query('tracking_id', $request->cookie('last_tracking_id', ''))));
+        $complaint = null;
+        $history = collect();
+
+        if ($trackingId !== '') {
+            $complaint = Complaint::where('tracking_id', $trackingId)->first();
+            if ($complaint) {
+                $history = StatusHistory::where('complaint_id', (string) $complaint->_id)
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+            }
+        }
+
+        return view('complaints.track', compact('trackingId', 'complaint', 'history'));
+    }
+}
