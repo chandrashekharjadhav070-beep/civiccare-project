@@ -39,7 +39,6 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        // Store a helpful cookie for user preference / last login name (Session + Cookie requirement)
         Cookie::queue('grievance_user_name', $user->name, 60 * 24 * 7);
 
         return redirect()->route('dashboard')
@@ -56,14 +55,26 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
+            'login_as' => 'nullable|in:citizen,admin',
         ]);
 
+        $loginAs = $credentials['login_as'] ?? 'citizen';
         $remember = $request->boolean('remember');
         $user = User::where('email', strtolower($credentials['email']))->first();
 
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             return back()->withInput(['email' => $credentials['email']])
                 ->withErrors(['email' => 'Invalid email or password.']);
+        }
+
+        if ($loginAs === 'admin' && !$user->isAdmin()) {
+            return back()->withInput(['email' => $credentials['email']])
+                ->withErrors(['email' => 'Access denied. Citizen accounts cannot log in as Admin. Please use the Login as Citizen tab.']);
+        }
+
+        if ($loginAs === 'citizen' && $user->isAdmin()) {
+            return back()->withInput(['email' => $credentials['email']])
+                ->withErrors(['email' => 'This is a Municipal Admin account. Please switch to the Login as Admin tab.']);
         }
 
         Auth::login($user, $remember);
@@ -73,7 +84,7 @@ class AuthController extends Controller
 
         if ($user->isAdmin()) {
             return redirect()->route('admin.dashboard')
-                ->with('success', 'Welcome back, Admin ' . $user->name . '!');
+                ->with('success', 'Welcome back, ' . $user->name . '!');
         }
 
         return redirect()->route('dashboard')
