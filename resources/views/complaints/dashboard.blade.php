@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1>My Complaints Dashboard</h1>
-        <p class="muted">Track your submitted grievances or register a new one.</p>
+        <p class="muted">Track, filter, and sort your submitted grievances.</p>
     </div>
     <a href="{{ route('complaints.create') }}" class="btn btn-primary">+ New Complaint</a>
 </div>
@@ -28,13 +28,24 @@
 
 <section class="card">
     <form method="GET" action="{{ route('dashboard') }}" class="filter-bar">
-        <input type="text" name="q" value="{{ $search }}" placeholder="Search by Tracking ID, title, or category...">
+        <input type="text" name="q" value="{{ $search }}" placeholder="Search by ID, title, category, or location...">
+
         <select name="status">
             @foreach(['All', 'Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected'] as $st)
-                <option value="{{ $st }}" {{ ($statusFilter ?? 'All') === $st ? 'selected' : '' }}>{{ $st }}</option>
+                <option value="{{ $st }}" {{ ($statusFilter ?? 'All') === $st ? 'selected' : '' }}>Status: {{ $st }}</option>
             @endforeach
         </select>
-        <button type="submit" class="btn btn-outline">Filter</button>
+
+        <select name="sort">
+            <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>Sort: Newest First</option>
+            <option value="oldest" {{ ($sortBy ?? '') === 'oldest' ? 'selected' : '' }}>Sort: Oldest First</option>
+            <option value="priority_high" {{ ($sortBy ?? '') === 'priority_high' ? 'selected' : '' }}>Sort: Priority (High &rarr; Low)</option>
+            <option value="status" {{ ($sortBy ?? '') === 'status' ? 'selected' : '' }}>Sort: Status (Pending &rarr; Resolved)</option>
+            <option value="location_asc" {{ ($sortBy ?? '') === 'location_asc' ? 'selected' : '' }}>Sort: Location (A &rarr; Z)</option>
+            <option value="category_asc" {{ ($sortBy ?? '') === 'category_asc' ? 'selected' : '' }}>Sort: Category (A &rarr; Z)</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Apply</button>
     </form>
 
     @if($complaints->isEmpty())
@@ -45,7 +56,7 @@
                 <thead>
                     <tr>
                         <th>Tracking ID</th>
-                        <th>Title</th>
+                        <th>Title &amp; Location</th>
                         <th>Category</th>
                         <th>Priority</th>
                         <th>Status</th>
@@ -56,10 +67,19 @@
                     @foreach($complaints as $c)
                         <tr>
                             <td><code>{{ $c->tracking_id }}</code></td>
-                            <td>{{ $c->title }}</td>
+                            <td>
+                                <strong>{{ $c->title }}</strong><br>
+                                <small class="muted">{{ $c->location }}</small>
+                            </td>
                             <td>{{ $c->category_name }}</td>
                             <td><span class="badge badge-{{ strtolower($c->priority) }}">{{ $c->priority }}</span></td>
-                            <td><span class="badge badge-status">{{ $c->status }}</span></td>
+                            <td>
+                                @if($c->status === 'Resolved')
+                                    <span class="badge badge-resolved">&#10003; Resolved</span>
+                                @else
+                                    <span class="badge badge-status">{{ $c->status }}</span>
+                                @endif
+                            </td>
                             <td class="actions-cell">
                                 <a href="{{ route('complaints.show', (string) $c->_id) }}" class="btn btn-sm btn-outline">View</a>
                                 @if($c->status === 'Submitted')

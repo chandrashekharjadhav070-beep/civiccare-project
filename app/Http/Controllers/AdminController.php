@@ -18,8 +18,10 @@ class AdminController extends Controller
         $isSuper = $admin->isSuperAdmin();
         $statusFilter = $request->query('status', 'All');
         $categoryFilter = $isSuper ? $request->query('category', 'All') : $admin->department;
+        $locationQuery = trim((string) $request->query('location', ''));
+        $sortBy = $request->query('sort', 'newest');
 
-        $query = Complaint::orderBy('created_at', 'desc');
+        $query = Complaint::query();
         if ($statusFilter !== 'All') {
             $query->where('status', $statusFilter);
         }
@@ -28,6 +30,18 @@ class AdminController extends Controller
         }
 
         $complaints = $query->get();
+
+        if ($locationQuery !== '') {
+            $needle = strtolower($locationQuery);
+            $complaints = $complaints->filter(function ($c) use ($needle) {
+                return str_contains(strtolower((string) $c->location), $needle)
+                    || str_contains(strtolower((string) $c->title), $needle)
+                    || str_contains(strtolower((string) $c->tracking_id), $needle);
+            });
+        }
+
+        $complaints = $this->applySort($complaints, $sortBy);
+
         $all = $isSuper
             ? Complaint::all()
             : Complaint::where('category_name', $admin->department)->get();
@@ -42,7 +56,30 @@ class AdminController extends Controller
             'users' => User::where('role', 'user')->count(),
         ];
 
-        return view('admin.dashboard', compact('complaints', 'categories', 'stats', 'statusFilter', 'categoryFilter'));
+        return view('admin.dashboard', compact(
+            'complaints',
+            'categories',
+            'stats',
+            'statusFilter',
+            'categoryFilter',
+            'locationQuery',
+            'sortBy'
+        ));
+    }
+
+    private function applySort($complaints, string $sortBy)
+    {
+        $priorityOrder = ['High' => 1, 'Medium' => 2, 'Low' => 3];
+        $statusOrder = ['Submitted' => 1, 'Under Review' => 2, 'In Progress' => 3, 'Resolved' => 4, 'Rejected' => 5];
+
+        return match ($sortBy) {
+            'oldest' => $complaints->sortBy(fn ($c) => $c->created_at?->timestamp ?? 0)->values(),
+            'priority_high' => $complaints->sortBy(fn ($c) => $priorityOrder[$c->priority] ?? 9)->values(),
+            'status' => $complaints->sortBy(fn ($c) => $statusOrder[$c->status] ?? 9)->values(),
+            'location_asc' => $complaints->sortBy(fn ($c) => strtolower((string) $c->location))->values(),
+            'category_asc' => $complaints->sortBy(fn ($c) => strtolower((string) $c->category_name))->values(),
+            default => $complaints->sortByDesc(fn ($c) => $c->created_at?->timestamp ?? 0)->values(),
+        };
     }
 
     public function updateStatus(Request $request, string $id)
