@@ -82,6 +82,7 @@
                             </td>
                             <td class="actions-cell">
                                 <a href="{{ route('complaints.show', (string) $c->_id) }}" class="btn btn-sm btn-outline">View</a>
+                                <a href="{{ route('complaints.receipt', (string) $c->_id) }}" class="btn btn-sm btn-pdf">PDF</a>
                                 @if($c->status === 'Submitted')
                                     <a href="{{ route('complaints.edit', (string) $c->_id) }}" class="btn btn-sm btn-ghost">Edit</a>
                                 @endif

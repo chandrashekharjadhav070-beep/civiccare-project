@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\StatusHistory;
+use App\Models\AdminNotification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -56,6 +57,13 @@ class AdminController extends Controller
             'users' => User::where('role', 'user')->count(),
         ];
 
+        $notifQuery = AdminNotification::orderBy('created_at', 'desc');
+        if (!$isSuper) {
+            $notifQuery->where('category_name', $admin->department);
+        }
+        $notifications = $notifQuery->take(8)->get();
+        $unreadCount = $notifications->where('is_read', false)->count();
+
         return view('admin.dashboard', compact(
             'complaints',
             'categories',
@@ -63,7 +71,9 @@ class AdminController extends Controller
             'statusFilter',
             'categoryFilter',
             'locationQuery',
-            'sortBy'
+            'sortBy',
+            'notifications',
+            'unreadCount'
         ));
     }
 
@@ -221,5 +231,16 @@ class AdminController extends Controller
         }
 
         return back()->with('error', 'Admin account not found.');
+    }
+
+    public function markNotificationsRead()
+    {
+        $admin = Auth::user();
+        $query = AdminNotification::where('is_read', false);
+        if (!$admin->isSuperAdmin()) {
+            $query->where('category_name', $admin->department);
+        }
+        $query->update(['is_read' => true]);
+        return back()->with('success', 'All notifications marked as read.');
     }
 }

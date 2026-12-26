@@ -19,9 +19,10 @@ class Complaint extends Model
         'category_name',
         'ai_suggested_category',
         'ai_confidence',
-        'priority', // Low, Medium, High
-        'status',   // Submitted, Under Review, In Progress, Resolved, Rejected
+        'priority',
+        'status',
         'admin_remarks',
+        'attachments',
     ];
 
     public function user()

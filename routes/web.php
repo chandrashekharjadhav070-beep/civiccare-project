@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
     Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
     Route::get('/complaints/{id}', [ComplaintController::class, 'show'])->name('complaints.show');
+    Route::get('/complaints/{id}/receipt', [ComplaintController::class, 'downloadReceipt'])->name('complaints.receipt');
     Route::get('/complaints/{id}/edit', [ComplaintController::class, 'edit'])->name('complaints.edit');
     Route::put('/complaints/{id}', [ComplaintController::class, 'update'])->name('complaints.update');
     Route::delete('/complaints/{id}', [ComplaintController::class, 'destroy'])->name('complaints.destroy');
@@ -38,6 +39,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', AdminMiddleware::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::post('/notifications/read', [AdminController::class, 'markNotificationsRead'])->name('notifications.read');
     Route::put('/complaints/{id}/status', [AdminController::class, 'updateStatus'])->name('complaints.status');
     Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
     Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');

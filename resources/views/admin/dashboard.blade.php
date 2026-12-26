@@ -22,6 +22,45 @@
     </div>
 </div>
 
+
+@if(isset($notifications) && $notifications->count() > 0)
+<section class="card notif-panel mb-md">
+    <div class="notif-header">
+        <div>
+            <h3 style="margin:0;">&#128276; Recent Complaint Notifications
+                @if(($unreadCount ?? 0) > 0)
+                    <span class="badge badge-high">{{ $unreadCount }} New</span>
+                @endif
+            </h3>
+        </div>
+        @if(($unreadCount ?? 0) > 0)
+            <form action="{{ route('admin.notifications.read') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline">Mark All Read</button>
+            </form>
+        @endif
+    </div>
+    <ul class="notif-list">
+        @foreach($notifications as $n)
+            <li class="{{ $n->is_read ? '' : 'notif-unread' }}">
+                <div>
+                    <strong>{{ $n->tracking_id }}</strong> — {{ $n->title }}
+                    <span class="muted">({{ $n->category_name }} &bull; {{ $n->location }} &bull; by {{ $n->citizen_name }})</span>
+                </div>
+                <div class="notif-meta">
+                    @if($n->email_sent)
+                        <span class="pill">Email Sent</span>
+                    @else
+                        <span class="pill">In-App Alert</span>
+                    @endif
+                    <a href="{{ route('complaints.show', (string) $n->complaint_id) }}" class="btn btn-sm btn-outline">Open</a>
+                </div>
+            </li>
+        @endforeach
+    </ul>
+</section>
+@endif
+
 <section class="grid-4 mb-md">
     <div class="card stat-card"><span class="stat-label">Total Complaints</span><strong class="stat-value">{{ $stats['total'] }}</strong></div>
     <div class="card stat-card"><span class="stat-label">New (Submitted)</span><strong class="stat-value">{{ $stats['submitted'] }}</strong></div>
