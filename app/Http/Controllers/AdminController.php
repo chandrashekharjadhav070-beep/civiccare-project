@@ -7,6 +7,7 @@ use App\Models\Complaint;
 use App\Models\StatusHistory;
 use App\Models\AdminNotification;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -96,7 +97,7 @@ class AdminController extends Controller
         };
     }
 
-    public function updateStatus(Request $request, string $id)
+    public function updateStatus(Request $request, string $id, NotificationService $notifier)
     {
         $admin = Auth::user();
         $complaint = Complaint::find($id);
@@ -134,7 +135,17 @@ class AdminController extends Controller
             'updated_by' => $admin->name . " ({$roleLabel}{$loc})",
         ]);
 
-        return back()->with('success', "Complaint {$complaint->tracking_id} updated to {$validated['status']}.");
+        $updatedByLabel = $admin->name . " ({$roleLabel}{$loc})";
+        $notified = $notifier->notifyCitizenOnStatusChange(
+            $complaint,
+            (string) $oldStatus,
+            (string) $validated['status'],
+            (string) $validated['admin_remarks'],
+            $updatedByLabel
+        );
+
+        $msg = "Complaint {$complaint->tracking_id} updated to {$validated['status']}." . ($notified ? " Citizen notified via email." : "");
+        return back()->with('success', $msg);
     }
 
     public function categories()
