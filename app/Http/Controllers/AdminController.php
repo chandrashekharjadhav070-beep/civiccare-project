@@ -57,11 +57,15 @@ class AdminController extends Controller
             'users' => User::where('role', 'user')->count(),
         ];
 
-        $notifQuery = AdminNotification::orderBy('created_at', 'desc');
-        if (!$isSuper) {
-            $notifQuery->where('category_name', $admin->department);
-        }
-        $notifications = $notifQuery->take(8)->get();
+        $allNotifs = AdminNotification::orderBy('created_at', 'desc')->take(30)->get();
+        $adminEmail = strtolower((string) ($admin->email ?? ''));
+        $notifications = $allNotifs->filter(function ($n) use ($isSuper, $admin, $adminEmail) {
+            $recips = is_array($n->recipients) ? array_map('strtolower', $n->recipients) : [];
+            if (!empty($recips) && in_array($adminEmail, $recips, true)) {
+                return true;
+            }
+            return $isSuper && empty($admin->city) && empty($admin->place);
+        })->take(8)->values();
         $unreadCount = $notifications->where('is_read', false)->count();
 
         return view('admin.dashboard', compact(
