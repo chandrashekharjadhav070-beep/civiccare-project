@@ -5,7 +5,7 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h1>Admin Grievance Management</h1>
+        <h1>{{ __('messages.admin_heading') }}</h1>
         <p class="muted">
             @if(auth()->user()->isSuperAdmin())
                 Viewing all municipal departments. Filter or sort complaints by location, priority, status, or age.
@@ -15,9 +15,9 @@
         </p>
     </div>
     <div class="actions-cell">
-        <a href="{{ route('admin.categories') }}" class="btn btn-outline">Manage Categories</a>
+        <a href="{{ route('admin.categories') }}" class="btn btn-outline">{{ __('messages.manage_categories') }}</a>
         @if(auth()->user()->isSuperAdmin())
-            <a href="{{ route('admin.officers') }}" class="btn btn-primary">Manage Officers</a>
+            <a href="{{ route('admin.officers') }}" class="btn btn-primary">{{ __('messages.manage_officers') }}</a>
         @endif
     </div>
 </div>
@@ -27,7 +27,7 @@
 <section class="card notif-panel mb-md">
     <div class="notif-header">
         <div>
-            <h3 style="margin:0;">&#128276; Recent Complaint Notifications
+            <h3 style="margin:0;">&#128276; {{ __('messages.recent_notifications') }}
                 @if(($unreadCount ?? 0) > 0)
                     <span class="badge badge-high">{{ $unreadCount }} New</span>
                 @endif
@@ -36,7 +36,7 @@
         @if(($unreadCount ?? 0) > 0)
             <form action="{{ route('admin.notifications.read') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn btn-sm btn-outline">Mark All Read</button>
+                <button type="submit" class="btn btn-sm btn-outline">{{ __('messages.mark_all_read') }}</button>
             </form>
         @endif
     </div>
@@ -53,7 +53,7 @@
                     @else
                         <span class="pill">In-App Alert</span>
                     @endif
-                    <a href="{{ route('complaints.show', (string) $n->complaint_id) }}" class="btn btn-sm btn-outline">Open</a>
+                    <a href="{{ route('complaints.show', (string) $n->complaint_id) }}" class="btn btn-sm btn-outline">{{ __('messages.open_btn') }}</a>
                 </div>
             </li>
         @endforeach
@@ -62,15 +62,15 @@
 @endif
 
 <section class="grid-4 mb-md">
-    <div class="card stat-card"><span class="stat-label">Total Complaints</span><strong class="stat-value">{{ $stats['total'] }}</strong></div>
-    <div class="card stat-card"><span class="stat-label">New (Submitted)</span><strong class="stat-value">{{ $stats['submitted'] }}</strong></div>
-    <div class="card stat-card"><span class="stat-label">In Progress</span><strong class="stat-value">{{ $stats['in_progress'] }}</strong></div>
-    <div class="card stat-card"><span class="stat-label">Resolved</span><strong class="stat-value">{{ $stats['resolved'] }}</strong></div>
+    <div class="card stat-card"><span class="stat-label">{{ __('messages.total_complaints') }}</span><strong class="stat-value">{{ $stats['total'] }}</strong></div>
+    <div class="card stat-card"><span class="stat-label">{{ __('messages.new_submitted') }}</span><strong class="stat-value">{{ $stats['submitted'] }}</strong></div>
+    <div class="card stat-card"><span class="stat-label">{{ __('messages.in_progress') }}</span><strong class="stat-value">{{ $stats['in_progress'] }}</strong></div>
+    <div class="card stat-card"><span class="stat-label">{{ __('messages.resolved') }}</span><strong class="stat-value">{{ $stats['resolved'] }}</strong></div>
 </section>
 
 <section class="card">
     <form method="GET" action="{{ route('admin.dashboard') }}" class="filter-bar">
-        <input type="text" name="location" value="{{ $locationQuery ?? '' }}" placeholder="Filter by location, city, ward, or ID...">
+        <input type="text" name="location" value="{{ $locationQuery ?? '' }}" placeholder="{{ __('messages.filter_location_ph') }}">
 
         <select name="status">
             @foreach(['All', 'Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected'] as $st)
@@ -88,15 +88,15 @@
         @endif
 
         <select name="sort">
-            <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>Sort: Newest First</option>
-            <option value="oldest" {{ ($sortBy ?? '') === 'oldest' ? 'selected' : '' }}>Sort: Oldest First (SLA)</option>
+            <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>{{ __('messages.sort_newest') }}</option>
+            <option value="oldest" {{ ($sortBy ?? '') === 'oldest' ? 'selected' : '' }}>{{ __('messages.sort_oldest') }}</option>
             <option value="priority_high" {{ ($sortBy ?? '') === 'priority_high' ? 'selected' : '' }}>Sort: Priority (High &rarr; Low)</option>
             <option value="status" {{ ($sortBy ?? '') === 'status' ? 'selected' : '' }}>Sort: Status (Pending &rarr; Resolved)</option>
             <option value="location_asc" {{ ($sortBy ?? '') === 'location_asc' ? 'selected' : '' }}>Sort: Location (A &rarr; Z)</option>
             <option value="category_asc" {{ ($sortBy ?? '') === 'category_asc' ? 'selected' : '' }}>Sort: Category (A &rarr; Z)</option>
         </select>
 
-        <button type="submit" class="btn btn-primary">Apply</button>
+        <button type="submit" class="btn btn-primary">{{ __('messages.apply_btn') }}</button>
     </form>
 
     <div class="table-wrap mt-md">
@@ -116,7 +116,7 @@
                             <small class="muted">{{ $c->user_name }}</small><br>
                             <span class="badge badge-{{ strtolower($c->priority) }}">{{ $c->priority }}</span>
                             @if($c->status === 'Resolved')
-                                <span class="badge badge-resolved">&#10003; Resolved</span>
+                                <span class="badge badge-resolved">&#10003; {{ __('messages.resolved') }}</span>
                             @endif
                         </td>
                         <td>
@@ -140,7 +140,7 @@
                                     @endforeach
                                 </select>
                                 <input type="text" name="admin_remarks" value="{{ $c->admin_remarks }}" required placeholder="Resolution remarks...">
-                                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                                <button type="submit" class="btn btn-primary btn-sm">{{ __('messages.update_btn') }}</button>
                             </form>
                         </td>
                     </tr>

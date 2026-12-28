@@ -1,71 +1,71 @@
 @extends('layouts.app')
 
-@section('title', 'Login — CivicCare')
+@section('title', __('messages.login') . ' — ' . __('messages.brand'))
 
 @section('content')
 <section class="auth-card card">
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:1.25rem; background:var(--bg); padding:0.3rem; border-radius:10px; border:1px solid var(--border);">
-        <button type="button" id="tabCitizen" class="btn btn-primary btn-sm" style="width:100%;">Login as Citizen</button>
-        <button type="button" id="tabAdmin" class="btn btn-ghost btn-sm" style="width:100%;">Login as Admin</button>
+        <button type="button" id="tabLoginCitizen" class="btn btn-primary btn-sm" style="width:100%;">{{ __('messages.login_citizen_tab') }}</button>
+        <button type="button" id="tabLoginAdmin" class="btn btn-ghost btn-sm" style="width:100%;">{{ __('messages.login_admin_tab') }}</button>
     </div>
 
-    <h2 id="loginHeading">Citizen Sign In</h2>
-    <p id="loginSubtitle" class="muted">Sign in to register and track your complaints.</p>
+    <h2 id="loginHeading">{{ __('messages.login_citizen_heading') }}</h2>
+    <p id="loginSubtitle" class="muted">{{ __('messages.login_citizen_sub') }}</p>
 
     <form action="{{ route('login.post') }}" method="POST" id="loginForm" novalidate class="mt-sm">
         @csrf
-        <input type="hidden" name="login_as" id="loginAsInput" value="citizen">
+        <input type="hidden" name="login_as" id="loginAsInput" value="{{ old('login_as', 'citizen') }}">
 
         <div class="form-group">
-            <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="Enter your citizen email">
+            <label for="email">{{ __('messages.email') }}</label>
+            <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="you@example.com">
             <small class="field-error" id="loginEmailError"></small>
         </div>
 
         <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required minlength="6" placeholder="Enter your password">
+            <label for="password">{{ __('messages.password') }}</label>
+            <input type="password" id="password" name="password" required minlength="6">
             <small class="field-error" id="loginPasswordError"></small>
         </div>
 
         <div class="form-group checkbox-row">
             <input type="checkbox" id="remember" name="remember">
-            <label for="remember">Keep me signed in (Remember Cookie)</label>
+            <label for="remember">{{ __('messages.remember_me') }}</label>
         </div>
 
-        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">Login as Citizen</button>
+        <button type="submit" class="btn btn-primary btn-block">{{ __('messages.login_btn') }}</button>
     </form>
 
-    <p id="registerPrompt" class="mt-sm text-center muted">New citizen? <a href="{{ route('register') }}">Create an account</a></p>
+    <p class="text-center mt-md muted">
+        {{ __('messages.new_user') }} <a href="{{ route('register') }}">{{ __('messages.create_account') }}</a>
+    </p>
 </section>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    const tabCitizen = document.getElementById('tabCitizen');
-    const tabAdmin = document.getElementById('tabAdmin');
+(function () {
+    const tabCitizen = document.getElementById('tabLoginCitizen');
+    const tabAdmin = document.getElementById('tabLoginAdmin');
+    const input = document.getElementById('loginAsInput');
     const heading = document.getElementById('loginHeading');
-    const subtitle = document.getElementById('loginSubtitle');
-    const emailInput = document.getElementById('email');
-    const submitBtn = document.getElementById('loginSubmitBtn');
-    const loginAs = document.getElementById('loginAsInput');
-    const registerPrompt = document.getElementById('registerPrompt');
+    const sub = document.getElementById('loginSubtitle');
 
-    const switchRole = (role) => {
-        const isAdmin = role === 'admin';
-        loginAs.value = role;
-        tabCitizen.className = isAdmin ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
-        tabAdmin.className = isAdmin ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-        heading.textContent = isAdmin ? 'Municipal Admin / Officer Sign In' : 'Citizen Sign In';
-        subtitle.textContent = isAdmin
-            ? 'Authorized municipal officers and administrators only.'
-            : 'Sign in to register and track your complaints.';
-        emailInput.placeholder = isAdmin ? 'Enter official admin email' : 'Enter your citizen email';
-        submitBtn.textContent = isAdmin ? 'Login as Admin' : 'Login as Citizen';
-        registerPrompt.style.display = isAdmin ? 'none' : 'block';
-    };
-
-    tabCitizen.addEventListener('click', () => switchRole('citizen'));
-    tabAdmin.addEventListener('click', () => switchRole('admin'));
-});
+    function setMode(mode) {
+        input.value = mode;
+        if (mode === 'admin') {
+            tabAdmin.className = 'btn btn-primary btn-sm';
+            tabCitizen.className = 'btn btn-ghost btn-sm';
+            heading.textContent = @json(__('messages.login_admin_heading'));
+            sub.textContent = @json(__('messages.login_admin_sub'));
+        } else {
+            tabCitizen.className = 'btn btn-primary btn-sm';
+            tabAdmin.className = 'btn btn-ghost btn-sm';
+            heading.textContent = @json(__('messages.login_citizen_heading'));
+            sub.textContent = @json(__('messages.login_citizen_sub'));
+        }
+    }
+    tabCitizen?.addEventListener('click', () => setMode('citizen'));
+    tabAdmin?.addEventListener('click', () => setMode('admin'));
+    setMode(input.value || 'citizen');
+})();
 </script>
 @endsection

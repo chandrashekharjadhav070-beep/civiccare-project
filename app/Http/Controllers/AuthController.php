@@ -147,4 +147,14 @@ class AuthController extends Controller
 
         return back();
     }
+
+    public function toggleLocale(Request $request)
+    {
+        $current = $request->session()->get('civiccare_locale', $request->cookie('civiccare_locale', 'en'));
+        $next = $current === 'mr' ? 'en' : 'mr';
+        $request->session()->put('civiccare_locale', $next);
+        Cookie::queue('civiccare_locale', $next, 60 * 24 * 30);
+
+        return back();
+    }
 }

@@ -21,14 +21,14 @@
         <strong class="stat-value">{{ $stats['pending'] }}</strong>
     </div>
     <div class="card stat-card">
-        <span class="stat-label">Resolved</span>
+        <span class="stat-label">{{ __('messages.resolved_complaints') }}</span>
         <strong class="stat-value">{{ $stats['resolved'] }}</strong>
     </div>
 </section>
 
 <section class="card">
     <form method="GET" action="{{ route('dashboard') }}" class="filter-bar">
-        <input type="text" name="q" value="{{ $search }}" placeholder="Search by ID, title, category, or location...">
+        <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('messages.search_placeholder') }}">
 
         <select name="status">
             @foreach(['All', 'Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected'] as $st)
@@ -37,7 +37,7 @@
         </select>
 
         <select name="sort">
-            <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>Sort: Newest First</option>
+            <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>{{ __('messages.sort_newest') }}</option>
             <option value="oldest" {{ ($sortBy ?? '') === 'oldest' ? 'selected' : '' }}>Sort: Oldest First</option>
             <option value="priority_high" {{ ($sortBy ?? '') === 'priority_high' ? 'selected' : '' }}>Sort: Priority (High &rarr; Low)</option>
             <option value="status" {{ ($sortBy ?? '') === 'status' ? 'selected' : '' }}>Sort: Status (Pending &rarr; Resolved)</option>
@@ -45,7 +45,7 @@
             <option value="category_asc" {{ ($sortBy ?? '') === 'category_asc' ? 'selected' : '' }}>Sort: Category (A &rarr; Z)</option>
         </select>
 
-        <button type="submit" class="btn btn-primary">Apply</button>
+        <button type="submit" class="btn btn-primary">{{ __('messages.apply_btn') }}</button>
     </form>
 
     @if($complaints->isEmpty())
@@ -75,13 +75,13 @@
                             <td><span class="badge badge-{{ strtolower($c->priority) }}">{{ $c->priority }}</span></td>
                             <td>
                                 @if($c->status === 'Resolved')
-                                    <span class="badge badge-resolved">&#10003; Resolved</span>
+                                    <span class="badge badge-resolved">&#10003; {{ __('messages.resolved_complaints') }}</span>
                                 @else
                                     <span class="badge badge-status">{{ $c->status }}</span>
                                 @endif
                             </td>
                             <td class="actions-cell">
-                                <a href="{{ route('complaints.show', (string) $c->_id) }}" class="btn btn-sm btn-outline">View</a>
+                                <a href="{{ route('complaints.show', (string) $c->_id) }}" class="btn btn-sm btn-outline">{{ __('messages.view_btn') }}</a>
                                 <a href="{{ route('complaints.receipt', (string) $c->_id) }}" class="btn btn-sm btn-pdf">PDF</a>
                                 @if($c->status === 'Submitted')
                                     <a href="{{ route('complaints.edit', (string) $c->_id) }}" class="btn btn-sm btn-ghost">Edit</a>
