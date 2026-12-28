@@ -7,7 +7,7 @@
     <title>@yield('title', __('messages.brand'))</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body data-transliterate-url="{{ route('marathi.transliterate') }}">
+<body>
     <header class="site-header">
         <div class="container nav-bar">
             <a href="{{ route('home') }}" class="brand">
@@ -86,6 +86,5 @@
     </footer>
 
     <script src="{{ asset('js/app.js') }}" defer></script>
-    <script src="{{ asset('js/marathi-typing.js') }}" defer></script>
 </body>
 </html>

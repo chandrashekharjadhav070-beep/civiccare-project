@@ -4,7 +4,6 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ComplaintController;
-use App\Http\Controllers\TransliterateController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\SetLocaleMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -19,7 +18,6 @@ Route::middleware([SetLocaleMiddleware::class])->group(function () {
     Route::get('/track', [ComplaintController::class, 'track'])->name('complaints.track');
     Route::post('/toggle-theme', [AuthController::class, 'toggleTheme'])->name('theme.toggle');
     Route::post('/toggle-locale', [AuthController::class, 'toggleLocale'])->name('locale.toggle');
-    Route::get('/marathi-transliterate', [TransliterateController::class, 'transliterate'])->name('marathi.transliterate');
 
     Route::middleware('guest')->group(function () {
         Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
